@@ -1,7 +1,7 @@
-{"action":"ENTER","member":"m3","name":"DEMO-C","paid":false,"inside":0,"decision":"REFUSED","reason":"not paid"}
-{"action":"ENTER","member":"m1","name":"DEMO-A","paid":true,"inside":1,"decision":"ADMITTED","reason":"paid and room inside"}
-{"action":"ENTER","member":"m1","name":"DEMO-A","paid":true,"inside":1,"decision":"REFUSED","reason":"already inside"}
-{"action":"ENTER","member":"m2","name":"DEMO-B","paid":true,"inside":2,"decision":"ADMITTED","reason":"paid and room inside"}
-{"action":"ENTER","member":"m3","name":"DEMO-C","paid":true,"inside":2,"decision":"REFUSED","reason":"full: 2 of 2 inside"}
-{"action":"LEAVE","member":"m1","name":"DEMO-A","paid":true,"inside":1,"decision":"LEFT","reason":"member left"}
-{"action":"ENTER","member":"m3","name":"DEMO-C","paid":true,"inside":2,"decision":"ADMITTED","reason":"paid and room inside"}
+{"action":"ENTER","member":"m3","name":"Cleo","paid":false,"inside":0,"decision":"REFUSED","reason":"not paid"}
+{"action":"ENTER","member":"m1","name":"Ana","paid":true,"inside":1,"decision":"ADMITTED","reason":"paid and room inside"}
+{"action":"ENTER","member":"m1","name":"Ana","paid":true,"inside":1,"decision":"REFUSED","reason":"already inside"}
+{"action":"ENTER","member":"m2","name":"Ben","paid":true,"inside":2,"decision":"ADMITTED","reason":"paid and room inside"}
+{"action":"ENTER","member":"m3","name":"Cleo","paid":true,"inside":2,"decision":"REFUSED","reason":"full: 2 of 2 inside"}
+{"action":"LEAVE","member":"m1","name":"Ana","paid":true,"inside":1,"decision":"LEFT","reason":"member left"}
+{"action":"ENTER","member":"m3","name":"Cleo","paid":true,"inside":2,"decision":"ADMITTED","reason":"paid and room inside"}

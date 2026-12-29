@@ -1,44 +1,62 @@
-# A gym door: find the wrong decision, then check the correction
+# A gym door: find the mistake, then check the correction
 
-Java 21, Maven, Mongoose/plugins 1.4.0 and Fluxtion runtime 1.2.0. **No sign-in, compiler allowance or hosted service is needed to build, test or run the shipped processors.** The tests start temporary loopback-only admin servers on ports selected by the operating system. Nothing binds a fixed port.
+Ana (`m1`), Ben (`m2`) and Cleo (`m3`) visit a gym with room for two. Ana taps in twice: the first version counts her twice and wrongly refuses Ben; the corrected version recognises that Ana is already inside.
 
-`v1` is deliberately wrong: it counts admissions rather than distinct members. `v2` keeps a membership set. They are separate modules with the same class names, so never put both variants on one classpath. The `host` module supplies their common launcher, mapper, event types and server configuration.
+These are fictional names from [From words to a system](https://telaminai.github.io/fluxtion/from-words-to-system/). Both versions follow the same thirteen events and produce seven decisions.
 
-Each version reads the same 13 events and makes seven door decisions. At decision 3, v1 admits DEMO-A twice; v2 refuses the repeat with “already inside”. At decision 4, v1 incorrectly refuses DEMO-B as full; v2 admits them. Only those two decision lines change. Later equal counts do not prove equal membership: the original count included the same person twice.
+## Run it
 
-## Build and run
-
-From the repository root:
+Use Java 21, Maven and Bash. The included processors need no compiler sign-in. From the repository root:
 
 ```sh
 mvn -f gym-audit-story/pom.xml clean package
-mvn -f gym-audit-story/pom.xml package
-bash gym-audit-story/run-server.sh v2 gym-audit-story/v2/target/demo-run
+bash gym-audit-story/run-server.sh v1 gym-audit-story/v1/target/demo-run
 ```
 
-The last command stays in the foreground. The run directory must not already exist, and its parent must exist. In another terminal, from the same repository root:
+The server stays in that terminal. In another terminal, from the same repository root, read the decisions and export the audit while it is running:
 
 ```sh
-bash gym-audit-story/export-audit.sh v2 gym-audit-story/v2/target/demo-run
-bash gym-audit-story/stop-server.sh v2 gym-audit-story/v2/target/demo-run
+cat gym-audit-story/v1/target/demo-run/output.txt
+bash gym-audit-story/export-audit.sh v1 gym-audit-story/v1/target/demo-run
 ```
 
-Read `output.txt` for the seven JSON decisions and `audit-export.yaml` for analyser-readable evidence. Export does not stop the application: it asks the running server for its active gym capture. A very early export may contain only part of the day; after the seven decisions are complete it contains 13 business records plus the capture-control record. `stopped.txt` is written only after Mongoose confirms complete shutdown. Ctrl-C also invokes shutdown. The directory contains a local `ready.json` receipt, generated server descriptor and isolated registry; the scripts never search the user's global server registry or signal a PID from a file.
+Wait for all seven decision lines before exporting the whole day. To stop:
 
-Use `v1` and a different new run directory to see the original mistake. No script deletes a previous run. There is intentionally no resume command: membership is not persisted, so resuming a file pointer would not restore the application state.
+```sh
+bash gym-audit-story/stop-server.sh v1 gym-audit-story/v1/target/demo-run
+```
 
-## Source and checks
+Repeat those commands with `v2` to see the correction. Each start needs a new run directory whose parent exists; choose another name if you have already used `demo-run`.
 
-- Each variant's `src/main/resources/gym/input.txt` holds editable DEMO names and the day; `expected-output.txt` holds its seven independently specified JSON decisions. Keep both input files identical when changing the story.
-- `node/Door.java` holds decision wording, `node/Occupancy.java` holds the counting policy, and `node/Members.java` holds membership/payment state. The capacity is two.
-- `GymDayTest` checks all seven decisions through the generated processor. It also pins unknown-member entry and unmatched/repeated leave behaviour. Unknown entry is refused. A leave is still labelled LEFT even when no member was inside; v1 may wrongly lower the count, while v2 leaves its set unchanged. This is the original demonstration's limited policy, not a recommendation for a production access system.
-- `GymServerTest` runs the real YAML descriptor, verifies all seven JSON outputs, exports while the server is alive, then checks complete stop and registry removal. It refuses run-directory reuse and stale live export.
-- Documentation ranges and links are in [EXAMPLES.md](../EXAMPLES.md).
+## What to look at
 
-The file source is gated until this processor's audit capture is installed. That is an initial-start check, not a promise that capture cannot fail later. File feeds use PAUSE on overload. This example does not claim exactly-once, crash recovery, authentication for a remotely exposed admin service, or performance bounds. The admin endpoint is local only.
+| Place | What you will see |
+| --- | --- |
+| Decision 3 | v1 admits Ana again; v2 refuses her with “already inside”. |
+| Decision 4 | v1 refuses Ben as full; v2 admits him. |
+| `output.txt` | The seven JSON decisions; only decisions 3 and 4 differ between versions. |
+| `audit-export.yaml` | The exported audit, ready to open in the Analyser. |
+| Each variant's `src/main/resources/gym/input.txt` | The same thirteen events, with Ana's second tap at event 9 and Ben at event 10. |
+| Each variant's `node/Occupancy.java` | v1 counts admissions; v2 keeps the set of members inside. |
 
-## Changing the graph
+## Open the audit in the Analyser
 
-The generated Java, GraphML and matching request stamps ship together. Ordinary builds reuse them; they do not regenerate silently. A changed graph requires an explicit signed-in generation step (`mvn -f gym-audit-story/pom.xml -Pregen package`) and can consume two generations, one per variant. Changing only a node's method body can preserve the graph and generated source; output tests remain necessary. Never edit generated Java by hand.
+Open `gym-audit-story/v1/target/demo-run/audit-export.yaml` in the Fluxtion Audit Log Analyser, together with its matching graph:
 
-The example supplies `ClosingWebAdminService`: Mongoose 1.4.0 calls `stop()` on ordinary services, but this plugin closes its HTTP listener in `tearDown()`. The adapter invokes both. Tests check that the endpoint is unreachable after stop, and the shell check requires the server JVM to exit. This is an example-local workaround, not a product lifecycle change.
+```text
+gym-audit-story/v1/src/main/resources/com/acme/gym/generated/GymProcessor.graphml
+```
+
+Use both `v2` paths for the corrected run. Compare record 9, Ana's second tap, with record 10, Ben's entry. Analyser record indexes start at zero; one control record precedes the thirteen business events, so those indexes match the event numbers here. The full export has fourteen records.
+
+With an assistant connected to the Analyser and this repository available, ask: **“Start the gym server, export its audit log and open it in the Analyser.”** Then ask why Ben was refused, and compare the corrected version. [Connect an assistant](https://telaminai.github.io/fluxtionauditlog-analyser/connect-an-llm/).
+
+## Change the example
+
+Names and inputs live in `input.txt`; expected decisions are in `expected-output.txt`. `Door.java` contains the decision wording, `Members.java` the payment state, and `Occupancy.java` the counting rule. Keep the two input files identical when changing the story. Run the tests after each change.
+
+Ordinary builds reuse the generated Java and request stamps. If you change the graph, sign in before building; generating both variants can use two generations. Do not edit generated Java by hand. The host's `ClosingWebAdminService` closes the local web listener when the server stops.
+
+## Limits
+
+This is a local demonstration, not a production access system: unknown entry is refused, but an unmatched leave still says LEFT. There is no saved membership state, restart recovery or exactly-once guarantee. The admin listener is loopback-only; no remote authentication or performance claim is made. The versions have identical class names and must run separately.

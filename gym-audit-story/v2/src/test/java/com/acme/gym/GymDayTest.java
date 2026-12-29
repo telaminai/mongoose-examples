@@ -55,7 +55,7 @@ class GymDayTest {
         try {
             processor.onEvent(new com.acme.gym.event.Enter("unknown"));
             assertEquals("not a member", out.getLast().reason());
-            processor.onEvent(new com.acme.gym.event.Join("m1", "DEMO-A"));
+            processor.onEvent(new com.acme.gym.event.Join("m1", "Ana"));
             processor.onEvent(new com.acme.gym.event.Pay("m1"));
             processor.onEvent(new com.acme.gym.event.Enter("m1"));
             processor.onEvent(new com.acme.gym.event.Leave("unknown"));
