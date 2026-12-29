@@ -1,0 +1,4 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><parent><groupId>com.telamin</groupId><artifactId>gym-audit-story</artifactId><version>1.0-SNAPSHOT</version><relativePath>../pom.xml</relativePath></parent><artifactId>gym-host</artifactId><dependencies>
+<dependency><groupId>com.telamin</groupId><artifactId>connector-file</artifactId><version>${plugins.version}</version></dependency>
+<dependency><groupId>com.telamin</groupId><artifactId>svc-admin-web</artifactId><version>${plugins.version}</version></dependency>
+</dependencies></project>

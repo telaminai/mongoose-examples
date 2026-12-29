@@ -1,0 +1,60 @@
+# docs:start gym-server-configuration
+
+eventHandlers:
+  - agentName: processor-agent
+    eventHandlers:
+      gymProcessor:
+        eventHandlerBuilder: !!com.acme.gym.host.GymProcessorSupplier {}
+
+agentThreads:
+  - agentName: processor-agent
+    idleStrategy: !!org.agrona.concurrent.SleepingMillisIdleStrategy {}
+
+  - agentName: feeds-agent
+    idleStrategy: !!org.agrona.concurrent.SleepingMillisIdleStrategy {}
+
+eventFeeds:
+  - name: input
+    instance: !!com.acme.gym.host.CaptureReadyFileEventSource
+      filename: @INPUT@
+      readStrategy: COMMITED
+    broadcast: true
+    agentName: feeds-agent
+    overload:
+      policy: PAUSE
+      spinBoundMillis: 10
+    valueMapper: !!com.acme.gym.host.AppLineMapper {}
+
+eventSinks:
+  - name: output
+    instance: !!com.telamin.mongoose.plugin.connector.file.JsonLineSink
+      filename: @OUTPUT@
+
+performanceMonitoring:
+  enabled: true
+  counterBufferKb: 256
+  latencyHistograms: true
+  auditCapture:
+    enabled: true
+    backend: chronicle
+    rollSize: 64m
+    retainHours: 24
+    directory: @AUDIT@
+    autoStart:
+      - gymProcessor
+
+services:
+  - name: adminCommandRegistry
+    serviceClass: com.telamin.mongoose.service.admin.AdminCommandRegistry
+    service: !!com.telamin.mongoose.service.admin.impl.AdminCommandProcessor {}
+
+  - name: serverAdmin
+    service: !!com.telamin.mongoose.service.servercontrol.MongooseServerAdmin {}
+
+  - name: adminWebService
+    service: !!com.acme.gym.host.ClosingWebAdminService
+      host: 127.0.0.1
+      listenPort: 0
+      serverName: gym-demo
+      environment: dev
+# docs:end gym-server-configuration

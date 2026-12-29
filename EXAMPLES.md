@@ -28,3 +28,13 @@
 | [service-plugin-example](plugins/service-plugin-example/src/main/java/com/telamin/mongoose/example/service/ServicePluginExample.java) | `ServicePluginExampleTest` | Eight DEMO greetings use the injected service, and the metrics worker performs a reporting cycle. | `example-service-plugin-example` | none |
 | [spring-service-loader-example](plugins/spring-service-loader-example/src/main/java/com/telamin/mongoose/example/spring/loader/SpringServiceLoaderExample.java) | `SpringServiceLoaderExampleTest` | A runtime-compiled Spring graph prints five events with the configured Spring prefix, after its node has started. | `example-spring-service-loader-example` | one runtime generation |
 | [yaml-service-loader-example](plugins/yaml-service-loader-example/src/main/java/com/telamin/mongoose/example/yaml/loader/YamlServiceLoaderExample.java) | `YamlServiceLoaderExampleTest` | A runtime-compiled YAML graph prints five events with the configured YAML prefix, after its node has started. | `example-yaml-service-loader-example` | one runtime generation |
+
+## Gym audit story — one application, before and after
+
+No model-service call to build or run these checked-in processors. See [the gym guide](gym-audit-story/README.md).
+
+| Case | Source | Documentation ranges | Check |
+| --- | --- | --- | --- |
+| Before: deliberately wrong counting | [graph](gym-audit-story/v1/src/main/java/com/acme/gym/builder/AppGraphBuilder.java), [door](gym-audit-story/v1/src/main/java/com/acme/gym/node/Door.java), [occupancy](gym-audit-story/v1/src/main/java/com/acme/gym/node/Occupancy.java) | `gym-v1-graph`, `gym-v1-door`, `gym-v1-occupancy` | Seven decisions, including the wrong second admission and consequent refusal |
+| After: one member counted once | [graph](gym-audit-story/v2/src/main/java/com/acme/gym/builder/AppGraphBuilder.java), [door](gym-audit-story/v2/src/main/java/com/acme/gym/node/Door.java), [occupancy](gym-audit-story/v2/src/main/java/com/acme/gym/node/Occupancy.java) | `gym-v2-graph`, `gym-v2-door`, `gym-v2-occupancy` | Seven decisions, second tap refused and next member admitted |
+| Hosting both versions | [host](gym-audit-story/host/src/main/java/com/acme/gym/host/GymServerMain.java), [configuration](gym-audit-story/host/src/main/resources/gym/server.yml) | `gym-host-lifecycle`, `gym-server-configuration` | Start, live export, confirmed shutdown, no stale export |

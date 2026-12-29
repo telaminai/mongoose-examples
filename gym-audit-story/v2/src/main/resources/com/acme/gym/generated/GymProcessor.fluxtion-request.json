@@ -1,0 +1,8 @@
+{
+  "format": "fluxtion-request-digest/2",
+  "processor": "com.acme.gym.generated.GymProcessor",
+  "relocatableBase": null,
+  "requestDigest": "ed99ee22bd71e7fa2bbd8f334769837de2ee4f90cb7cff507a03ef71b704c0a5",
+  "signed": false,
+  "sourceDigest": "92f2b925f9099d46bc64965f2d98eee44d7c198e0e6f7c9e120147cc3a5df6ab"
+}

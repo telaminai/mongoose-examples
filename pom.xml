@@ -33,9 +33,13 @@
         <module>how-to/writing-a-custom-event-to-invoke-strategy</module>
         <module>how-to/writing-an-admin-command</module>
         <module>how-to/performance-monitoring</module>
+        <module>gym-audit-story</module>
     </modules>
 
     <properties>
+        <maven.compiler.plugin.version>3.13.0</maven.compiler.plugin.version>
+        <maven.resources.version>3.3.1</maven.resources.version>
+        <maven.clean.version>3.2.0</maven.clean.version>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <fluxtion.bom.version>1.1.0</fluxtion.bom.version>
@@ -109,7 +113,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
-                    <version>3.13.0</version>
+                    <version>${maven.compiler.plugin.version}</version>
                     <configuration>
                         <annotationProcessorPaths>
                             <path>

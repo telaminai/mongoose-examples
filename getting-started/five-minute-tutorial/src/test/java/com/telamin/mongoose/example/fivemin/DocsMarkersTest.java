@@ -25,6 +25,7 @@ class DocsMarkersTest {
             }
         });
         sources.add(root.resolve("getting-started/five-minute-yaml-tutorial/run/appConfig.yml"));
+        sources.add(root.resolve("gym-audit-story/host/src/main/resources/gym/server.yml"));
         var marker = Pattern.compile("\\s*(?://|#) docs:(start|end) ([a-z][a-z0-9-]*)\\s*");
         var main = Pattern.compile("public\\s+static\\s+void\\s+main\\s*\\(");
         Set<String> names = new HashSet<>();
@@ -54,7 +55,7 @@ class DocsMarkersTest {
                 assertTrue(starts > 0, "runnable lacks docs range: " + source);
             }
         }
-        assertEquals(23, runnable, "update the catalogue when entry points change");
-        assertEquals(24, names.size(), "all expected documentation ranges remain present");
+        assertEquals(24, runnable, "update the catalogue when entry points change");
+        assertEquals(32, names.size(), "all expected documentation ranges remain present");
     }
 }
