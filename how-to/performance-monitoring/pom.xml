@@ -11,22 +11,14 @@
     </parent>
 
     <artifactId>performance-monitoring</artifactId>
+    <properties><example.mainClass>com.telamin.mongoose.example.howto.PerformanceMonitoringExample</example.mainClass></properties>
 
-    <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    </properties>
 
     <dependencies>
-        <!-- Override the parent's mongoose.version pin (1.0.9) — the counters
-             + performance-monitoring API is available from 1.0.13-SNAPSHOT
-             onwards. Drop this override once mongoose-examples bumps the
-             parent property to 1.0.13+. -->
         <dependency>
             <groupId>com.telamin</groupId>
             <artifactId>mongoose</artifactId>
-            <version>1.0.13-SNAPSHOT</version>
+            <version>${mongoose.version}</version>
         </dependency>
     </dependencies>
 
@@ -35,20 +27,7 @@
             <!-- Agrona's UnsafeApi reaches into jdk.internal.misc.Unsafe;
                  on Java 17+ that requires an explicit add-exports for the
                  exec-maven-plugin path. -->
-            <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>exec-maven-plugin</artifactId>
-                <configuration>
-                    <executable>java</executable>
-                    <arguments>
-                        <argument>--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED</argument>
-                        <argument>-classpath</argument>
-                        <classpath/>
-                        <argument>com.telamin.mongoose.example.howto.PerformanceMonitoringExample</argument>
-                    </arguments>
-                </configuration>
-            </plugin>
-        </plugins>
+</plugins>
     </build>
 
 </project>

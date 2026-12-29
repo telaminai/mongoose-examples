@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit;
  * - Lifecycle-aware caching and replay of events
  * - Data mapping and transformation capabilities
  */
+// docs:start example-handler-pipe
 public class HandlerPipeExample {
 
     public static void main(String[] args) throws Exception {
@@ -33,7 +34,7 @@ public class HandlerPipeExample {
         HandlerPipe<String> notificationsPipe = HandlerPipe.<String>of("notificationsPipe").cacheEventLog(true);
         
         // Add data mapping to transform messages
-        notificationsPipe.dataMapper(msg -> "NOTIFICATION: " + msg.toUpperCase());
+        // EventFeedConfig owns the mapper when a source is registered below.
 
         // Create processors that subscribe to the pipes
         OrderProcessor orderProcessor = new OrderProcessor();
@@ -54,14 +55,15 @@ public class HandlerPipeExample {
         EventFeedConfig<?> ordersFeed = EventFeedConfig.builder()
                 .instance(ordersPipe.getSource())
                 .name(ordersPipe.getSource().getName())
-                .broadcast(true)
+                .broadcast(false)
                 .agent("orders-agent", new BusySpinIdleStrategy())
                 .build();
 
         EventFeedConfig<?> notificationsFeed = EventFeedConfig.builder()
                 .instance(notificationsPipe.getSource())
                 .name(notificationsPipe.getSource().getName())
-                .broadcast(true)
+                .valueMapper(msg -> "NOTIFICATION: " + msg.toString().toUpperCase(java.util.Locale.ROOT))
+                .broadcast(false)
                 .agent("notifications-agent", new BusySpinIdleStrategy())
                 .build();
 
@@ -85,13 +87,13 @@ public class HandlerPipeExample {
         try {
             System.out.println("Demonstrating HandlerPipe communication...");
 
-            // Publish some messages before the system is fully started (these will be cached)
-            System.out.println("\nPublishing early messages (will be cached)...");
+            // Publish some the first messages after startup (also retained in the cache)
+            System.out.println("\nPublishing the first messages (also cached)...");
             ordersPipe.sink().accept("early-order-1");
             notificationsPipe.sink().accept("early-notification-1");
 
             // Give the system time to start
-            Thread.sleep(500);
+
 
             // Publish more messages after startup
             System.out.println("\nPublishing messages after startup...");
@@ -104,10 +106,10 @@ public class HandlerPipeExample {
             coordinator.publishTestMessages();
 
             // Wait for processing
-            Thread.sleep(2000);
+
 
             // Display results
-            List<Object> messages = waitForMessages(sink, 6, 2, TimeUnit.SECONDS);
+            List<Object> messages = waitForMessages(sink, 10, 5, TimeUnit.SECONDS);
             System.out.println("\nProcessed messages:");
             messages.forEach(System.out::println);
 
@@ -231,6 +233,7 @@ public class HandlerPipeExample {
             }
             Thread.sleep(50);
         }
-        return sink.getMessages();
+        throw new IllegalStateException("Timed out waiting for ten pipe messages");
     }
 }
+// docs:end example-handler-pipe

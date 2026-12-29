@@ -11,26 +11,14 @@
     </parent>
 
     <artifactId>handler-pipe-config</artifactId>
+    <properties><example.mainClass>com.telamin.mongoose.example.howto.HandlerPipeConfigExample</example.mainClass></properties>
 
-    <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- HandlerPipeConfig is a 1.0.19+ addition; the rest of the
-             examples are pinned to 1.0.9. Override per-module until
-             a coordinated bump happens. -->
-        <mongoose.version>1.0.19</mongoose.version>
-        <!-- svc-admin-web on 1.0.26+ understands the /api/pipes
-             endpoint + renders the Pipes card + diamond topology
-             node added in this iteration. -->
-        <mongoose-plugins.version>1.0.26</mongoose-plugins.version>
-    </properties>
 
     <dependencies>
         <dependency>
             <groupId>com.telamin</groupId>
             <artifactId>svc-admin-web</artifactId>
-            <version>${mongoose-plugins.version}</version>
+            <version>${plugins.version}</version>
         </dependency>
     </dependencies>
 

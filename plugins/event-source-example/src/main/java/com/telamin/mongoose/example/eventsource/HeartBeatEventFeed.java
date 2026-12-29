@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: © 2025 Gregory Higgins <greg.higgins@v12technology.com>
+ * SPDX-FileCopyrightText: © 2025 Gregory Higgins
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
@@ -14,7 +14,6 @@ public class HeartBeatEventFeed extends AbstractAgentHostedEventSourceService<He
     @Getter
     @Setter
     private int publishIntervalNanos = 2_000_000_000;
-    private final HeartbeatEvent heartbeatEvent = new HeartbeatEvent();
     private long publishTime = -1;
 
     // Add counters for message rate tracking
@@ -30,6 +29,7 @@ public class HeartBeatEventFeed extends AbstractAgentHostedEventSourceService<He
         long currentNanoTime = System.nanoTime();
         if (currentNanoTime - publishTime > publishIntervalNanos) {
             publishTime = currentNanoTime;
+            var heartbeatEvent = new HeartbeatEvent();
             heartbeatEvent.setTimestamp(System.nanoTime());
             output.publish(heartbeatEvent);
 

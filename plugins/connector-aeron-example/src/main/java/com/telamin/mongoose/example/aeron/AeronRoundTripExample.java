@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: © 2025 Gregory Higgins <greg.higgins@v12technology.com>
+ * SPDX-FileCopyrightText: © 2025 Gregory Higgins
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 package com.telamin.mongoose.example.aeron;
@@ -40,16 +40,23 @@ import java.util.concurrent.TimeUnit;
  *                                    ConsumerHandler  ──► System.out
  * }</pre>
  *
- * <p>Run with: {@code mvn -pl plugins/connector-aeron-example exec:java}, or
+ * <p>Run with: {@code mvn -pl plugins/connector-aeron-example exec:exec}, or
  * see the included integration test for the assertion shape.
  */
+// docs:start example-connector-aeron-example
 public final class AeronRoundTripExample {
+
+    /** Mongoose stops ordinary services; this sink releases its Aeron client in tearDown. */
+    public static class ClosingAeronSink extends AeronMessageSink {
+        @Override public void stop() { tearDown(); }
+    }
 
     public static final String CHANNEL = "aeron:ipc";
     public static final int STREAM_ID = 10;
 
     /** Forwards each String from the producer feed onto the Aeron sink. */
     public static class ProducerHandler extends ObjectEventHandlerNode {
+        @Override public void start() { getContext().subscribeToNamedFeed("producer"); }
         @SuppressWarnings("unchecked")
         private MessageSink<String> aeronSink;
 
@@ -72,40 +79,42 @@ public final class AeronRoundTripExample {
 
     /** Reads each String from the Aeron source and prints it. */
     public static class ConsumerHandler extends ObjectEventHandlerNode {
+        private volatile int received;
+        @Override public void start() { getContext().subscribeToNamedFeed("aeron-in"); }
         @Override
         protected boolean handleEvent(Object event) {
             if (event instanceof String s) {
                 System.out.println("CONSUMED: " + s);
+                received++;
             }
             return true;
         }
     }
 
     /** Build the server config used by both {@code main} and the test. */
-    public static MongooseServerConfig buildConfig(InMemoryEventSource<String> producerFeed) {
+    public static MongooseServerConfig buildConfig(InMemoryEventSource<String> producerFeed, String aeronDirectory, ConsumerHandler consumer) {
         AeronArchiveEventSource aeronSource = new AeronArchiveEventSource("aeron-live-feed");
         aeronSource.setMode(AeronArchiveEventSource.Mode.LIVE);
         aeronSource.setChannel(CHANNEL);
         aeronSource.setStreamId(STREAM_ID);
-        aeronSource.setLaunchEmbeddedDriver(true);  // dev / example only
+        aeronSource.setAeronDirectoryName(aeronDirectory);
 
-        AeronMessageSink aeronSink = new AeronMessageSink();
+        AeronMessageSink aeronSink = new ClosingAeronSink();
         aeronSink.setChannel(CHANNEL);
         aeronSink.setStreamId(STREAM_ID);
-        // Reuse the same CnC directory the embedded driver creates; the source
-        // sets aeronDirectoryName on launch — for tests we let the harness wait.
+        aeronSink.setAeronDirectoryName(aeronDirectory);
 
         EventFeedConfig<?> producerCfg = EventFeedConfig.builder()
                 .instance(producerFeed)
                 .name("producer")
-                .broadcast(true)
+                .broadcast(false)
                 .agent("producer-agent", new SleepingMillisIdleStrategy(1))
                 .build();
 
         EventFeedConfig<?> aeronFeedCfg = EventFeedConfig.builder()
                 .instance(aeronSource)
                 .name("aeron-in")
-                .broadcast(true)
+                .broadcast(false)
                 .agent("aeron-source-agent", new SleepingMillisIdleStrategy(1))
                 .build();
 
@@ -120,7 +129,7 @@ public final class AeronRoundTripExample {
                 .build();
 
         EventProcessorConfig<?> consumerProc = EventProcessorConfig.builder()
-                .customHandler(new ConsumerHandler())
+                .customHandler(consumer)
                 .name("consumer-handler")
                 .build();
 
@@ -133,18 +142,23 @@ public final class AeronRoundTripExample {
                 .build();
     }
 
-    public static void main(String[] args) throws InterruptedException {
-        InMemoryEventSource<String> producer = new InMemoryEventSource<>();
-        MongooseServer server = MongooseServer.bootServer(buildConfig(producer));
-        try {
-            producer.offer("hello");
-            producer.offer("aeron");
-            producer.offer("world");
-            // give the LIVE subscription a moment to deliver — in production code
-            // you'd keep the server running and rely on graceful shutdown.
-            TimeUnit.SECONDS.sleep(1);
-        } finally {
-            server.stop();
+    public static void main(String[] args) throws Exception {
+        java.nio.file.Files.createDirectories(java.nio.file.Path.of("target"));
+        String directory = java.nio.file.Files.createTempDirectory(java.nio.file.Path.of("target"), "aeron-example-").toAbsolutePath().toString();
+        try (var driver = io.aeron.driver.MediaDriver.launchEmbedded(new io.aeron.driver.MediaDriver.Context()
+                .aeronDirectoryName(directory).dirDeleteOnShutdown(true))) {
+            InMemoryEventSource<String> producer = new InMemoryEventSource<>();
+            ConsumerHandler consumer = new ConsumerHandler();
+            MongooseServer server = MongooseServer.bootServer(buildConfig(producer, driver.aeronDirectoryName(), consumer));
+            try {
+                producer.offer("hello");
+                producer.offer("aeron");
+                producer.offer("world");
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+                while (consumer.received < 3 && System.nanoTime() < deadline) TimeUnit.MILLISECONDS.sleep(5);
+                if (consumer.received != 3) throw new IllegalStateException("Expected three Aeron round-trip messages");
+            } finally { server.stop(); }
         }
     }
 }
+// docs:end example-connector-aeron-example

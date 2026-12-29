@@ -28,6 +28,7 @@ import java.util.List;
  * - Registering custom strategies via MongooseServerConfig
  * - Different strategy patterns: filtering, transformation, and routing
  */
+// docs:start example-writing-a-custom-event-to-invoke-strategy
 public class WritingCustomEventToInvokeStrategyExample {
 
     public static void main(String[] args) throws Exception {
@@ -74,14 +75,12 @@ public class WritingCustomEventToInvokeStrategyExample {
         try {
             System.out.println("\nServer started with custom EventToInvokeStrategy");
 
-            // Wait for system to initialize
-            Thread.sleep(1000);
 
             // Demonstrate different event types and routing
             demonstrateCustomEventRouting(eventSource);
 
             // Let the system process events
-            Thread.sleep(2000);
+            await(() -> stringProcessor.getProcessedCount() == 3 && numberProcessor.getProcessedCount() == 3 && genericProcessor.getProcessedCount() == 2);
 
             // Display results
             displayResults(sink, stringProcessor, numberProcessor, genericProcessor);
@@ -413,4 +412,11 @@ public class WritingCustomEventToInvokeStrategyExample {
                     "', timestamp=" + timestamp + ", status='" + status + "'}";
         }
     }
+
+    private static void await(java.util.function.BooleanSupplier complete) throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        while (!complete.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(5);
+        if (!complete.getAsBoolean()) throw new IllegalStateException("Timed out waiting for consumed events");
+    }
 }
+// docs:end example-writing-a-custom-event-to-invoke-strategy

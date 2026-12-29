@@ -1,87 +1,41 @@
-# Mongoose Examples
+# Mongoose examples
 
-[![CI](https://github.com/telaminai/mongoose-examples/actions/workflows/ci.yml/badge.svg)](https://github.com/telaminai/mongoose-examples/actions/workflows/ci.yml)
+24 runnable/configuration cases, each with an output check: [EXAMPLES.md](EXAMPLES.md).
 
-This repository provides tutorials, examples, and case studies for [Mongoose](https://github.com/telaminai/mongoose), a high-performance event processing framework for Java.
+Requires **Java 21 and Maven 3.8+**. The root POM is the single home for release versions: Fluxtion BOM **1.1.0** (runtime **1.2.0**, compiler **1.1.0**), Mongoose **1.4.0**, plugins **1.4.0**, Maven plugin **1.3.5**. Mongoose is explicitly overridden because BOM 1.1.0 pins an older Mongoose. Dependencies are public; no private Maven repository is needed.
 
-## Purpose
+**The default build is signed-out and service-free.** It compiles all examples and runs their ordinary output checks. Four runtime-graph cases are excluded by default; they are not reported as passing.
 
-The examples in this repository demonstrate various aspects of Mongoose:
-
-- How to configure and boot a Mongoose server
-- Different approaches to event processing
-- Integration with various input and output sources
-- Performance optimization techniques
-- Testing strategies for Mongoose applications
-
-These examples range from simple "getting started" tutorials to more complex case studies showing real-world usage patterns.
-
-## Available Examples
-
-### Getting Started
-
-- [Five Minute Tutorial](getting-started/five-minute-tutorial) - A programmatic approach to configuring a Mongoose server with multiple named event feeds and selective event processing.
-- [Five Minute YAML Tutorial](getting-started/five-minute-yaml-tutorial) - The same functionality as the Five Minute Tutorial, but using YAML configuration instead of programmatic configuration.
-- [Stream Programming Tutorial](getting-started/stream-programming-tutorial) - Demonstrates native Fluxtion DataFlow stream programming in Mongoose where lifecycle and feed subscriptions are handled automatically.
-
-### Plugins
-
-- [Event Source Example](plugins/event-source-example) - Demonstrates how to create a custom event source by extending the AbstractAgentHostedEventSourceService class, allowing you to generate events at regular intervals.
-- [Event Source Non-Agent Example](plugins/event-source-nonagent-example) - Shows how to create a custom event source that manages its own threading using a ScheduledExecutorService instead of relying on the Mongoose agent infrastructure.
-- [Message Sink Example](plugins/message-sink-example) - Illustrates how to create a custom message sink by extending the AbstractMessageSink class, with configurable formatting options for console output.
-- [Service Plugin Example](plugins/service-plugin-example) - Demonstrates how to create custom service plugins that can be registered with Mongoose server, including both simple lifecycle services and worker services that run background tasks.
-- [YAML Service Loader Example](plugins/yaml-service-loader-example) - Demonstrates how to use the YAML Service Loader plugin to dynamically load and configure event processors from YAML files at server startup.
-- [Spring Service Loader Example](plugins/spring-service-loader-example) - Demonstrates how to use the Spring Service Loader plugin to dynamically load and configure event processors from Spring files at server startup.
-
-### How-To Guides
-
-- [Subscribing to Named Event Feeds](how-to/subscribing-to-named-event-feeds) - Shows how to subscribe to specific named EventFeeds and ignore others, demonstrating selective event processing.
-- [Data Mapping](how-to/data-mapping) - Demonstrates how to transform incoming feed events to a different type using value mapping with Function<Input, ?> mappers.
-- [Using the Scheduler Service](how-to/using-the-scheduler-service) - Shows how to use the built-in SchedulerService for delayed actions, periodic jobs, and scheduled triggers.
-- [Injecting Config into a Processor](how-to/injecting-config-into-a-processor) - Demonstrates how to inject configuration data into event processors for customizable behavior.
-- [Handler Pipe](how-to/handler-pipe) - Shows how to use HandlerPipe for in-VM communication between handlers, enabling message passing patterns.
-- [Object Pool](how-to/object-pool) - Demonstrates zero-GC object pooling techniques for high-performance event processing with minimal garbage collection.
-- [Replay](how-to/replay) - Shows how to implement deterministic replay with ReplayRecord and the data-driven clock for testing and debugging.
-- [Core Pin](how-to/core-pin) - Shows how to pin agent threads to specific CPU cores for optimal performance in latency-sensitive applications.
-- [Writing a Custom Event to Invoke Strategy](how-to/writing-a-custom-event-to-invoke-strategy) - Demonstrates how to create custom EventToInvokeStrategy implementations for specialized event handling patterns.
-- [Scheduler processAsNewEventCycle](how-to/scheduler-processAsNewEventCycle) - Demonstrates re-entrant publishing with processAsNewEventCycle and SchedulerService.
-
-## Prerequisites
-
-- Java 21+
-- Maven 3.8+
-- Access to the com.telamin:mongoose dependency (installed locally or available in your Maven repositories)
-
-## Building the Examples
-
-You can build all examples at once from the root directory:
-
-```bash
-./mvnw clean install
+```sh
+mvn clean package
+mvn package
 ```
 
-Or build a specific example:
+The second build uses ordinary Maven incremental compilation. These examples use handwritten handlers or runtime graph construction, not checked-in AOT processors; runtime generation is not silently moved into the package phase.
 
-```bash
-./mvnw -pl gettting-started/five-minute-tutorial clean install
+## Run a service-free example
+
+From this repository root:
+
+```sh
+mvn -pl getting-started/five-minute-tutorial exec:exec
 ```
 
-## Running the Examples
+The root exec configuration forks Java with the required module-opening flags. Module READMEs supply their exact commands. Finite examples stop after observed completion and report a timeout if the expected output never arrives. The YAML file-service launcher and optional live PnL/web modes are long-running.
 
-Each example has its own README with specific instructions for running it. Generally, you can run the examples:
+## Explicit runtime-graph checks
 
-1. Via your IDE by setting the appropriate main class
-2. Via the command line using the generated JAR files
+The stream-programming and PnL cases each construct one interpreted model. The YAML and Spring loader cases each generate one processor at runtime. **Opting into all four tests can consume two model constructions and two generations per test run**, before server caching or retries. They need sign-in and allowance. Do not enable this profile merely to browse or package the repository.
 
-## Contributing
+```sh
+mvn fluxtion:login
+mvn -Pcheck-runtime-graphs test
+```
 
-Contributions to this repository are welcome! If you have an example or tutorial that demonstrates a useful aspect of Mongoose, please consider submitting a pull request.
+The same service use applies when running those four mains. No model-service call is needed for the other examples. Generation/sign-in failures are failures, not empty successful runs.
 
-## Links
+## Scope of the checks
 
-- [Mongoose GitHub Repository](https://github.com/telaminai/mongoose)
-- [Mongoose Project Homepage](https://telaminai.github.io/mongoose/)
-- [Mongoose Documentation](https://telaminai.github.io/mongoose/docs/)
+Expected values are explicit: selected feeds exclude orders, mappings transform payloads, replay preserves recorded times, pipes preserve their own order, and the PnL fixture values 100 EUR at 1.2 USD minus 110 USD as 10 USD. Counts do not prove exactly-once delivery across crashes. Core assignment does not prove OS affinity; the pooled example does not prove zero GC or a throughput budget. Optional Docker services and browser UI operation are separate from the default regression build.
 
-## Under construction 
-none
+[Fluxtion upgrade guide](https://telaminai.github.io/fluxtion/release-notes/upgrade-1.2.0/) · [Mongoose documentation](https://telaminai.github.io/mongoose/)

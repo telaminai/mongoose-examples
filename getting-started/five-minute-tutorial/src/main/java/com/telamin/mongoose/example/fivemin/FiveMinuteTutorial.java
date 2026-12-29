@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: © 2025 Gregory Higgins <greg.higgins@v12technology.com>
+ * SPDX-FileCopyrightText: © 2025 Gregory Higgins
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
  * Sample showing how to subscribe to EventFeeds with different names and ignore
  * those that do not match.
  */
+// docs:start example-five-minute-tutorial
 public class FiveMinuteTutorial {
 
     public static void main(String[] args) throws Exception {
@@ -83,13 +84,13 @@ public class FiveMinuteTutorial {
             news.offer("n2");
 
             // Wait for sink messages; should include only p1,p2,n1,n2
-            waitForMessages(memSink, 4, 1, TimeUnit.SECONDS);
+            waitForMessages(memSink, 4, 5, TimeUnit.SECONDS);
         } finally {
             server.stop();
         }
 
         System.out.println("received:");
-        waitForMessages(memSink, 4, 1, TimeUnit.SECONDS).forEach(System.out::println);
+        waitForMessages(memSink, 4, 5, TimeUnit.SECONDS).forEach(System.out::println);
 
     }
 
@@ -102,6 +103,7 @@ public class FiveMinuteTutorial {
             }
             Thread.sleep(50);
         }
-        return sink.getMessages();
+        throw new IllegalStateException("Timed out waiting for " + minCount + " consumed messages");
     }
 }
+// docs:end example-five-minute-tutorial

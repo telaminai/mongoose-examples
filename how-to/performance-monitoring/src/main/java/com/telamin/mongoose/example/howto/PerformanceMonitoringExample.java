@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: © 2026 Gregory Higgins <greg.higgins@v12technology.com>
+ * SPDX-FileCopyrightText: © 2026 Gregory Higgins
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 package com.telamin.mongoose.example.howto;
@@ -42,6 +42,7 @@ import java.util.TreeMap;
  * how-to doc {@code example/how-to/how-to-performance-monitoring.md} for the
  * full pattern.
  */
+// docs:start example-performance-monitoring
 public class PerformanceMonitoringExample {
 
     /**
@@ -126,3 +127,4 @@ public class PerformanceMonitoringExample {
         }
     }
 }
+// docs:end example-performance-monitoring

@@ -7,13 +7,16 @@ import com.telamin.mongoose.config.EventFeedConfig;
 import com.telamin.mongoose.config.EventProcessorConfig;
 import com.telamin.mongoose.config.MongooseServerConfig;
 
+// docs:start example-event-source-example
 public class EventSourceExample {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws InterruptedException {
+        var consumed = new java.util.concurrent.CountDownLatch(3);
         var handler = new ObjectEventHandlerNode() {
             @Override
             protected boolean handleEvent(Object event) {
                 if (event instanceof HeartbeatEvent s) {
                     System.out.println("Event in: " + s);
+                    consumed.countDown();
                 }
                 return true;
             }};
@@ -39,6 +42,12 @@ public class EventSourceExample {
                 .build();
 
         // boot the MongooseServer
-        MongooseServer.bootServer(mongooseServerConfig);
+        var server = MongooseServer.bootServer(mongooseServerConfig);
+        try {
+            if (!consumed.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Timed out waiting for three heartbeats");
+            }
+        } finally { server.stop(); }
     }
 }
+// docs:end example-event-source-example

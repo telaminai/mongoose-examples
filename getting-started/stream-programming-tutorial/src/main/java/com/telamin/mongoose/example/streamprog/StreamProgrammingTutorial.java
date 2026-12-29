@@ -15,6 +15,7 @@ import org.agrona.concurrent.BusySpinIdleStrategy;
  * Shows how to set up a simple event processing pipeline that subscribes to a named feed,
  * transforms data, and outputs to console.
  */
+// docs:start example-stream-programming-tutorial
 public class StreamProgrammingTutorial {
 
     /**
@@ -29,11 +30,12 @@ public class StreamProgrammingTutorial {
      *
      * @param args Command line arguments (not used)
      */
-    public static void main(String[] args) {
+    public static void main(String[] args) throws InterruptedException {
         //build data stream processor subscribing to prices feed, with a simple map function and console output
         DataFlow processor = DataFlowBuilder.subscribeToFeed("prices", String.class)
                 .map(String::toUpperCase)
                 .console("Hello, {}")
+                .sink("hello-out")
                 .build();
 
         EventProcessorConfig<DataFlow> eventProcessorConfig = EventProcessorConfig.builder()
@@ -50,16 +52,22 @@ public class StreamProgrammingTutorial {
                 .agent("prices-agent", new BusySpinIdleStrategy())
                 .build();
 
+        var results = new com.telamin.mongoose.connector.memory.InMemoryMessageSink();
         // build server config
         MongooseServerConfig mongooseServerConfig = MongooseServerConfig.builder()
                 .addProcessor("processor-agent", eventProcessorConfig)
                 .addEventFeed(pricesFeed)
+                .addEventSink(com.telamin.mongoose.config.EventSinkConfig.builder().instance(results).name("hello-out").build())
                 .build();
 
         //boot server
-        MongooseServer.bootServer(mongooseServerConfig);
-
-        //send some data
-        prices.offer("World!!");
+        var server = MongooseServer.bootServer(mongooseServerConfig);
+        try {
+            prices.offer("World!!");
+            long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+            while (results.getMessages().isEmpty() && System.nanoTime() < deadline) Thread.sleep(5);
+            if (!results.getMessages().equals(java.util.List.of("WORLD!!"))) throw new IllegalStateException("Expected WORLD!! at the sink");
+        } finally { server.stop(); }
     }
 }
+// docs:end example-stream-programming-tutorial

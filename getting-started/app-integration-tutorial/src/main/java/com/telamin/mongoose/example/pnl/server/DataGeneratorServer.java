@@ -15,7 +15,7 @@ import static com.telamin.mongoose.example.pnl.server.PnlExampleMain.INPUT_TRADE
 
 public class DataGeneratorServer {
 
-    public void startFilePublish() {
+    public MongooseServer startFilePublish() {
         MongooseServerConfig.Builder mongooseServerConfig = MongooseServerConfig.builder();
 
         // logic
@@ -52,6 +52,6 @@ public class DataGeneratorServer {
         mongooseServerConfig.addEventSink(sinkConfigTrades);
         mongooseServerConfig.addEventSink(sinkConfigMidPrice);
         mongooseServerConfig.addThread(threadConfig);
-        MongooseServer.bootServer(mongooseServerConfig.build());
+        return MongooseServer.bootServer(mongooseServerConfig.build());
     }
 }

@@ -36,11 +36,18 @@
     </modules>
 
     <properties>
-        <maven.compiler.source>23</maven.compiler.source>
-        <maven.compiler.target>23</maven.compiler.target>
+        <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <mongoose.version>1.0.9</mongoose.version>
-        <plugins.version>0.2.12</plugins.version>
+        <fluxtion.bom.version>1.1.0</fluxtion.bom.version>
+        <mongoose.version>1.4.0</mongoose.version>
+        <plugins.version>1.4.0</plugins.version>
+        <excluded.test.groups>runtime-graphs</excluded.test.groups>
+        <jackson.version>2.17.2</jackson.version>
+        <spring.version>6.2.1</spring.version>
+        <mockito.version>5.10.0</mockito.version>
+        <assembly.version>3.6.0</assembly.version>
+        <fluxtion.maven-plugin.version>1.3.5</fluxtion.maven-plugin.version>
+        <exec.version>3.3.0</exec.version>
         <lombok.version>1.18.42</lombok.version>
     </properties>
 
@@ -68,15 +75,37 @@
         <dependencies>
             <dependency>
                 <groupId>com.telamin.fluxtion</groupId>
-                <artifactId>fluxtion-builder</artifactId>
-                <version>0.9.33</version>
+                <artifactId>fluxtion-bom</artifactId>
+                <version>${fluxtion.bom.version}</version>
+                <type>pom</type><scope>import</scope>
             </dependency>
         </dependencies>
     </dependencyManagement>
 
+    <pluginRepositories><pluginRepository><id>repsy-fluxtion-public</id><url>https://repo.repsy.io/mvn/fluxtion/fluxtion-public</url></pluginRepository></pluginRepositories>
     <build>
+        <plugins>
+            <plugin><groupId>com.telamin.fluxtion</groupId><artifactId>fluxtion-maven-plugin</artifactId><version>${fluxtion.maven-plugin.version}</version></plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>${exec.version}</version>
+                <configuration>
+                    <executable>java</executable>
+                    <arguments>
+                        <argument>--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED</argument>
+                        <argument>--add-opens=java.base/java.lang.reflect=ALL-UNNAMED</argument>
+                        <argument>--add-opens=java.base/sun.nio.ch=ALL-UNNAMED</argument>
+                        <argument>-classpath</argument><classpath/>
+                        <argument>${example.mainClass}</argument>
+                    </arguments>
+                </configuration>
+            </plugin>
+        </plugins>
         <pluginManagement>
             <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version>
+                    <configuration><excludedGroups>${excluded.test.groups}</excludedGroups><argLine>--add-opens java.base/jdk.internal.misc=ALL-UNNAMED</argLine></configuration>
+                </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
@@ -112,11 +141,7 @@
             <name>DataFlow public repo</name>
             <url>https://repo.repsy.io/mvn/fluxtion/fluxtion-public</url>
         </repository>
-        <repository>
-            <id>repsy-fluxtion-private</id>
-            <name>DataFlow private repo</name>
-            <url>https://repo.repsy.io/mvn/fluxtion/fluxtion-private</url>
-        </repository>
     </repositories>
 
+    <profiles><profile><id>check-runtime-graphs</id><properties><excluded.test.groups></excluded.test.groups></properties></profile></profiles>
 </project>

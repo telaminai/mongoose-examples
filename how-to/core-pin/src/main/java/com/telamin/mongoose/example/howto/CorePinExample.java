@@ -20,6 +20,7 @@ import com.telamin.mongoose.connector.memory.InMemoryMessageSink;
  * - Best practices for core assignment in multi-agent systems
  * - Verification approaches for checking pinning effectiveness
  */
+// docs:start example-core-pin
 public class CorePinExample {
 
     public static void main(String[] args) throws Exception {
@@ -119,17 +120,17 @@ public class CorePinExample {
         MongooseServer server = MongooseServer.bootServer(serverConfig);
 
         try {
-            System.out.println("\nCore pinning configured. Server started with pinned agent threads.");
-            System.out.println("Note: Actual OS-level pinning requires OpenHFT Affinity dependency.");
+            System.out.println("\nCore IDs requested. Actual affinity depends on the platform and permissions.");
+            System.out.println("This example checks delivery, not OS affinity or latency.");
             
             // Wait for system to initialize
-            Thread.sleep(1000);
+
 
             // Demonstrate workload distribution across pinned cores
             demonstrateWorkloadDistribution(highPrioritySource, mediumPrioritySource, lowPrioritySource);
 
             // Let the system process events
-            Thread.sleep(3000);
+            await(() -> sink.getMessages().size() == 170);
 
             // Display results
             displayResults(sink, highPriorityProcessor, mediumPriorityProcessor, lowPriorityProcessor);
@@ -252,6 +253,7 @@ public class CorePinExample {
 
         @Override
         protected boolean handleEvent(Object event) {
+            if (!(event instanceof String)) return false;
             processedCount++;
             
             if (sink != null && event instanceof String message) {
@@ -356,4 +358,11 @@ public class CorePinExample {
                             .build());
         }
     }
+
+    private static void await(java.util.function.BooleanSupplier complete) throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+        while (!complete.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(5);
+        if (!complete.getAsBoolean()) throw new IllegalStateException("Timed out waiting for consumed events");
+    }
 }
+// docs:end example-core-pin

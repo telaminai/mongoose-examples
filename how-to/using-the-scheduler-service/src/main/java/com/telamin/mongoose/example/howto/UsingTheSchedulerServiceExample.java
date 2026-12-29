@@ -22,6 +22,7 @@ import com.telamin.mongoose.service.scheduler.SchedulerService;
  * - Scheduled triggers using ScheduledTriggerNode
  * - Time helpers (milliTime, microTime, nanoTime)
  */
+// docs:start example-using-the-scheduler-service
 public class UsingTheSchedulerServiceExample {
 
     public static void main(String[] args) throws Exception {
@@ -68,12 +69,12 @@ public class UsingTheSchedulerServiceExample {
             eventSource.publishNow("start-demo");
 
             // Let the example run for a while to see scheduled actions
-            Thread.sleep(8000);
+            await(() -> processor.oneShotDone && processor.timedDone && processor.periodicJobCount >= 3);
 
             // Stop periodic jobs
             processor.stopPeriodicJob();
 
-            Thread.sleep(1000);
+            await(() -> processor.stopped);
 
         } finally {
             server.stop();
@@ -88,7 +89,8 @@ public class UsingTheSchedulerServiceExample {
     public static class SchedulerDemoProcessor extends ObjectEventHandlerNode {
         private SchedulerService scheduler;
         private volatile boolean periodicJobRunning = true;
-        private int periodicJobCount = 0;
+        private volatile int periodicJobCount = 0;
+        private volatile boolean oneShotDone, timedDone, stopped;
 
         @ServiceRegistered
         public void scheduler(SchedulerService scheduler, String name) {
@@ -116,6 +118,7 @@ public class UsingTheSchedulerServiceExample {
             System.out.println("1. Scheduling one-shot action in 1 second...");
             scheduler.scheduleAfterDelay(1000, () -> {
                 System.out.println("   One-shot action executed! Current time: " + scheduler.milliTime());
+                oneShotDone = true;
             });
 
             // 2. Schedule at specific time
@@ -123,6 +126,7 @@ public class UsingTheSchedulerServiceExample {
             System.out.println("2. Scheduling action at specific time: " + runAt);
             scheduler.scheduleAtTime(runAt, () -> {
                 System.out.println("   Scheduled time action executed! Time: " + scheduler.milliTime());
+                timedDone = true;
             });
 
             // 3. Start periodic job
@@ -140,6 +144,7 @@ public class UsingTheSchedulerServiceExample {
             scheduler.scheduleAfterDelay(periodMs, () -> {
                 if (!periodicJobRunning) {
                     System.out.println("   Periodic job stopped");
+                    stopped = true;
                     return;
                 }
 
@@ -157,4 +162,11 @@ public class UsingTheSchedulerServiceExample {
             periodicJobRunning = false;
         }
     }
+
+    private static void await(java.util.function.BooleanSupplier complete) throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+        while (!complete.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(5);
+        if (!complete.getAsBoolean()) throw new IllegalStateException("Timed out waiting for example completion");
+    }
 }
+// docs:end example-using-the-scheduler-service

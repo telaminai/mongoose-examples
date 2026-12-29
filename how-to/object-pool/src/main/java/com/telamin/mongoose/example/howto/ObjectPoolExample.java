@@ -16,20 +16,23 @@ import java.lang.management.ManagementFactory;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Example demonstrating how to use Object Pool for zero-GC high-performance event publishing.
+ * Example demonstrating how to use Object Pool for pooled event publishing.
  * 
  * This example shows:
  * - Creating pooled message types that extend BasePoolAware
  * - Using ObjectPoolsRegistry to create and manage object pools
  * - Publishing pooled events with automatic reference counting
- * - Zero-GC event processing at high rates
+ * - Pooled event processing; allocation and GC depend on the application
  * - Performance monitoring with GC and memory statistics
  */
+// docs:start example-object-pool
 public class ObjectPoolExample {
 
     public static void main(String[] args) throws Exception {
+        int sampleSize = args.length == 0 ? 1000 : Integer.parseInt(args[0]);
+        if (sampleSize < 1 || sampleSize > 1_000_000) throw new IllegalArgumentException("Choose 1 to 1000000 messages");
         System.out.println("Object Pool Example Started");
-        System.out.println("Demonstrating zero-GC high-performance event publishing...");
+        System.out.println("Demonstrating pooled event publishing...");
 
         // Create the pooled event source
         PooledEventSource eventSource = new PooledEventSource();
@@ -49,13 +52,14 @@ public class ObjectPoolExample {
 
         try {
             // Wait for system to initialize
-            Thread.sleep(500);
+
 
             System.out.println("\nStarting high-rate publishing demonstration...");
 
             // Demonstrate different publishing patterns
             demonstrateBasicPooling(eventSource);
-            demonstrateHighRatePublishing(eventSource, processor);
+            await(() -> processor.getProcessedCount() == 3);
+            demonstrateHighRatePublishing(eventSource, processor, sampleSize);
             demonstrateBurstPublishing(eventSource, processor);
 
         } finally {
@@ -77,14 +81,14 @@ public class ObjectPoolExample {
         System.out.println("Published 3 basic pooled messages");
     }
 
-    private static void demonstrateHighRatePublishing(PooledEventSource eventSource, PooledMessageProcessor processor) throws InterruptedException {
+    private static void demonstrateHighRatePublishing(PooledEventSource eventSource, PooledMessageProcessor processor, int messageCount) throws InterruptedException {
         System.out.println("\n=== High-Rate Publishing Demo ===");
 
         long startTime = System.nanoTime();
         long startGcCount = getTotalGcCount();
         long startMemory = getUsedMemoryMB();
 
-        int messageCount = 1_000_000;
+        long before = processor.getProcessedCount();
 
         for (int i = 0; i < messageCount; i++) {
             eventSource.publish("high-rate-message-");
@@ -96,7 +100,7 @@ public class ObjectPoolExample {
         }
 
         // Wait for processing to complete
-        Thread.sleep(1000);
+        await(() -> processor.getProcessedCount() == before + messageCount);
 
         long endTime = System.nanoTime();
         long endGcCount = getTotalGcCount();
@@ -115,7 +119,7 @@ public class ObjectPoolExample {
     private static void demonstrateBurstPublishing(PooledEventSource eventSource, PooledMessageProcessor processor) throws InterruptedException {
         System.out.println("\n=== Burst Publishing Demo ===");
 
-        processor.resetCounters();
+        long before = processor.getProcessedCount();
 
         // Publish in bursts
         for (int burst = 0; burst < 5; burst++) {
@@ -128,8 +132,8 @@ public class ObjectPoolExample {
             Thread.sleep(100); // Pause between bursts
         }
 
-        Thread.sleep(500);
-        System.out.println("Burst publishing completed. Total processed: " + processor.getProcessedCount());
+        await(() -> processor.getProcessedCount() == before + 5000);
+        System.out.println("Burst publishing completed. Total processed: " + (processor.getProcessedCount() - before));
     }
 
     private static long getTotalGcCount() {
@@ -193,8 +197,7 @@ public class ObjectPoolExample {
          */
         public void publish(String value) {
             if (pool == null) {
-                System.err.println("Pool not initialized yet");
-                return;
+                throw new IllegalStateException("Pool not initialized yet");
             }
 
             PooledMessage msg = pool.acquire();
@@ -267,4 +270,11 @@ public class ObjectPoolExample {
             lastReportCount = 0;
         }
     }
+
+    private static void await(java.util.function.BooleanSupplier complete) throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+        while (!complete.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(5);
+        if (!complete.getAsBoolean()) throw new IllegalStateException("Timed out waiting for consumed events");
+    }
 }
+// docs:end example-object-pool

@@ -18,7 +18,7 @@
     </description>
 
     <properties>
-        <spring.version>6.2.1</spring.version>
+        <example.mainClass>com.telamin.mongoose.example.spring.loader.SpringServiceLoaderExample</example.mainClass>
     </properties>
 
     <dependencies>
@@ -40,27 +40,6 @@
 
     <build>
         <plugins>
-            <!--
-                exec:exec forks a JVM so the agrona add-opens JVM flags actually
-                take effect. With exec:java the args here would be passed to
-                main(String[]) and the JVM flags would be silently ignored.
-            -->
-            <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>exec-maven-plugin</artifactId>
-                <version>3.6.3</version>
-                <configuration>
-                    <executable>java</executable>
-                    <arguments>
-                        <argument>--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED</argument>
-                        <argument>--add-opens=java.base/java.lang.reflect=ALL-UNNAMED</argument>
-                        <argument>--add-opens=java.base/sun.nio.ch=ALL-UNNAMED</argument>
-                        <argument>-classpath</argument>
-                        <classpath/>
-                        <argument>com.telamin.mongoose.example.spring.loader.SpringServiceLoaderExample</argument>
-                    </arguments>
-                </configuration>
-            </plugin>
         </plugins>
     </build>
 

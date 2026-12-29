@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: © 2025 Gregory Higgins <greg.higgins@v12technology.com>
+ * SPDX-FileCopyrightText: © 2025 Gregory Higgins
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
  * This example creates three named event feeds (prices, orders, news) but only subscribes
  * to two of them (prices and news), effectively ignoring the orders feed.
  */
+// docs:start example-subscribing-to-named-event-feeds
 public class SubscribingToNamedEventFeedsExample {
 
     public static void main(String[] args) throws Exception {
@@ -90,14 +91,14 @@ public class SubscribingToNamedEventFeedsExample {
             news.offer("n2");
 
             // Wait for messages to be processed
-            waitForMessages(memSink, 4, 1, TimeUnit.SECONDS);
+            waitForMessages(memSink, 4, 5, TimeUnit.SECONDS);
 
         } finally {
             server.stop();
         }
 
         System.out.println("\nReceived messages (should only include prices and news, not orders):");
-        List<Object> messages = waitForMessages(memSink, 4, 1, TimeUnit.SECONDS);
+        List<Object> messages = waitForMessages(memSink, 4, 5, TimeUnit.SECONDS);
         messages.forEach(System.out::println);
         
         System.out.println("\nExpected: p1, p2, n1, n2 (orders o1, o2 are ignored)");
@@ -113,6 +114,7 @@ public class SubscribingToNamedEventFeedsExample {
             }
             Thread.sleep(50);
         }
-        return sink.getMessages();
+        throw new IllegalStateException("Timed out waiting for " + minCount + " consumed messages");
     }
 }
+// docs:end example-subscribing-to-named-event-feeds

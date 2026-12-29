@@ -15,6 +15,7 @@ import com.telamin.mongoose.connector.memory.InMemoryMessageSink;
  * - Configuring processors with initial values using EventProcessorConfig.putConfig()
  * - How configuration is delivered at server boot time
  */
+// docs:start example-injecting-config-into-a-processor
 public class InjectingConfigIntoProcessorExample {
 
     public static void main(String[] args) throws Exception {
@@ -79,7 +80,7 @@ public class InjectingConfigIntoProcessorExample {
             eventSource.publishNow("event6"); // This should trigger threshold behavior
 
             // Give some time for processing
-            Thread.sleep(1000);
+            await(() -> processor.getProcessedCount() == 6 && processor.isThresholdReached());
 
             System.out.println("\nProcessed " + processor.getProcessedCount() + " events");
             System.out.println("Threshold reached: " + processor.isThresholdReached());
@@ -103,8 +104,8 @@ public class InjectingConfigIntoProcessorExample {
         private double multiplier = 1.0;
         
         // Runtime state
-        private int processedCount = 0;
-        private boolean thresholdReached = false;
+        private volatile int processedCount = 0;
+        private volatile boolean thresholdReached = false;
 
         @Override
         public boolean initialConfig(ConfigMap config) {
@@ -161,4 +162,11 @@ public class InjectingConfigIntoProcessorExample {
         public int getProcessedCount() { return processedCount; }
         public boolean isThresholdReached() { return thresholdReached; }
     }
+
+    private static void await(java.util.function.BooleanSupplier complete) throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        while (!complete.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(5);
+        if (!complete.getAsBoolean()) throw new IllegalStateException("Timed out waiting for consumed events");
+    }
 }
+// docs:end example-injecting-config-into-a-processor

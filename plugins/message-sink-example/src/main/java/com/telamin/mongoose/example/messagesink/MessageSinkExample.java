@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
  *   <li>Publishes sample events to demonstrate the message sink in action</li>
  * </ul>
  */
+// docs:start example-message-sink-example
 public class MessageSinkExample {
 
     public static void main(String[] args) throws Exception {
@@ -73,19 +74,20 @@ public class MessageSinkExample {
             System.out.println("\nPublishing test events...\n");
 
             eventSource.offer("Hello, Mongoose!");
-            TimeUnit.MILLISECONDS.sleep(500);
+
 
             eventSource.offer("This is a test message");
-            TimeUnit.MILLISECONDS.sleep(500);
+
 
             eventSource.offer("Custom message sink example");
-            TimeUnit.MILLISECONDS.sleep(500);
+
 
             eventSource.offer("Events are formatted with timestamps");
-            TimeUnit.MILLISECONDS.sleep(500);
 
-            System.out.println("\nTest events published. Press Ctrl+C to exit or wait 5 seconds for automatic shutdown.");
-            TimeUnit.SECONDS.sleep(5);
+
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (consoleSink.getWritten() < 4 && System.nanoTime() < deadline) TimeUnit.MILLISECONDS.sleep(5);
+            if (consoleSink.getWritten() != 4) throw new IllegalStateException("Expected four written messages");
         } finally {
             // Shutdown the server
             System.out.println("\nShutting down Mongoose server...");
@@ -95,3 +97,4 @@ public class MessageSinkExample {
     }
 
 }
+// docs:end example-message-sink-example

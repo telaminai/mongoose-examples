@@ -27,6 +27,7 @@ import java.util.function.Consumer;
  * - How to invoke commands programmatically
  * - Different types of admin commands (ping, echo, time, cache operations)
  */
+// docs:start example-writing-an-admin-command
 public class WritingAnAdminCommandExample {
 
     public static void main(String[] args) throws Exception {
@@ -42,6 +43,7 @@ public class WritingAnAdminCommandExample {
         // Start the server
         MongooseServer server = MongooseServer.bootServer(config);
 
+        try {
         System.out.println("Server started with admin command support");
 
         // Demonstrate admin command usage
@@ -51,13 +53,15 @@ public class WritingAnAdminCommandExample {
         demonstrateProcessorActivity(eventSource);
 
         // Wait a bit for processing
-        Thread.sleep(1000);
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        while (sink.getMessages().size() < 4 && System.nanoTime() < deadline) Thread.sleep(5);
+        if (sink.getMessages().size() != 4) throw new IllegalStateException("Expected four consumed events");
 
         // Show final results
         displayResults(sink);
 
         // Stop the server
-        server.stop();
+        } finally { server.stop(); }
         System.out.println("Server stopped");
     }
 
@@ -291,3 +295,4 @@ public class WritingAnAdminCommandExample {
         @Override public void tearDown() {}
     }
 }
+// docs:end example-writing-an-admin-command

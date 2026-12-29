@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: © 2026 Gregory Higgins <greg.higgins@v12technology.com>
+ * SPDX-FileCopyrightText: © 2026 Gregory Higgins
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 package com.telamin.mongoose.example.howto;
@@ -47,6 +47,7 @@ import org.agrona.concurrent.SleepingMillisIdleStrategy;
  * agent-hosted, so producer + consumer on different agent groups work
  * without an explicit synchronization step.
  */
+// docs:start example-handler-pipe-config
 public class HandlerPipeConfigExample {
 
     /** Logical pipe name. Subscribers use this name; publishers see the
@@ -59,12 +60,8 @@ public class HandlerPipeConfigExample {
         Publisher publisher = new Publisher();
         Subscriber subscriber = new Subscriber();
 
-        // Wire the admin web on a deliberately uncommon port so it
-        // doesn't collide with the operator's other Mongoose
-        // deployments. Browse to the URL printed below once boot
-        // settles.
-        WebAdminService adminWeb = new WebAdminService();
-        adminWeb.setListenPort(8186);
+        int webPort = args.length == 0 ? -1 : Integer.parseInt(args[0]);
+        if (webPort != -1 && (webPort < 1024 || webPort > 65535)) throw new IllegalArgumentException("Choose an unused unprivileged port");
 
         MongooseServerConfig serverConfig = MongooseServerConfig.builder()
                 // The single addPipe call replaces the equivalent
@@ -72,6 +69,7 @@ public class HandlerPipeConfigExample {
                 // the programmatic example.
                 .addPipe(HandlerPipeConfig.builder()
                         .name(PIPE_NAME)
+                        .cacheEventLog(true) // Retain values emitted by Publisher.start until consumers start.
                         // broadcast=false → only processors that
                         // explicitly subscribeToNamedFeed("orders")
                         // receive events. Without this, the Publisher
@@ -91,22 +89,23 @@ public class HandlerPipeConfigExample {
                         .agentName("subscriber-agent")
                         .put("subscriber", new EventProcessorConfig(subscriber))
                         .build())
-                .addService(ServiceConfig.builder()
-                        .service(adminWeb)
-                        .serviceClass(WebAdminService.class)
-                        .name("adminWeb")
-                        .build())
                 .build();
+        if (webPort != -1) {
+            WebAdminService adminWeb = new WebAdminService();
+            adminWeb.setListenPort(webPort);
+            serverConfig.addService(adminWeb, WebAdminService.class, "adminWeb");
+        }
 
         MongooseServer server = MongooseServer.bootServer(serverConfig);
         try {
-            Thread.sleep(300);
-            // Initial three values fire from Publisher.start().
-            Thread.sleep(800);
-            System.out.println("\nSubscriber received " + subscriber.received + " event(s).");
+            long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+            while (subscriber.received < 3 && System.nanoTime() < deadline) Thread.sleep(5);
+            if (subscriber.received != 3) throw new IllegalStateException("Expected three pipe messages");
+            System.out.println("Subscriber received " + subscriber.received + " event(s).");
+            if (webPort == -1) return;
 
             System.out.println("\n──────────────────────────────────────────────────");
-            System.out.println("  Admin web up:  http://127.0.0.1:8186");
+            System.out.println("  Admin web up:  http://127.0.0.1:" + webPort);
             System.out.println();
             System.out.println("  Open the page in a browser to see:");
             System.out.println("    • Overview → Pipes card showing '" + PIPE_NAME + "'");
@@ -193,3 +192,4 @@ public class HandlerPipeConfigExample {
         }
     }
 }
+// docs:end example-handler-pipe-config

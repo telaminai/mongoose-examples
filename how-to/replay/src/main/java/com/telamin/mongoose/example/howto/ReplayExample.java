@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit;
  * - Reproducible behavior when replaying the same event stream
  * - Event unwrapping (handlers receive the wrapped event, not ReplayRecord)
  */
+// docs:start example-replay
 public class ReplayExample {
 
     public static void main(String[] args) throws Exception {
@@ -67,7 +68,7 @@ public class ReplayExample {
 
         try {
             // Wait for system to initialize
-            Thread.sleep(500);
+
 
             System.out.println("\nDemonstrating replay scenarios...");
 
@@ -115,7 +116,7 @@ public class ReplayExample {
         eventSource.offer(r3);
 
         // Wait for processing
-        Thread.sleep(500);
+        await(() -> sink.getMessages().size() == 3);
 
         // Display captured events
         List<Object> messages = sink.getMessages();
@@ -147,7 +148,7 @@ public class ReplayExample {
         }
 
         // Wait for processing
-        Thread.sleep(500);
+        await(() -> sink.getMessages().size() == 5);
 
         // Display captured events
         List<Object> messages = sink.getMessages();
@@ -172,7 +173,7 @@ public class ReplayExample {
         for (ReplayRecord record : sequence) {
             eventSource.offer(record);
         }
-        Thread.sleep(300);
+        await(() -> sink.getMessages().size() == 3);
         List<Object> firstRun = List.copyOf(sink.getMessages());
         firstRun.forEach(msg -> System.out.println("  " + msg));
 
@@ -182,12 +183,14 @@ public class ReplayExample {
         for (ReplayRecord record : sequence) {
             eventSource.offer(record);
         }
-        Thread.sleep(300);
+        await(() -> sink.getMessages().size() == 3);
         List<Object> secondRun = List.copyOf(sink.getMessages());
         secondRun.forEach(msg -> System.out.println("  " + msg));
 
         // Verify reproducibility
-        boolean identical = firstRun.equals(secondRun);
+        // Arrival ordinals keep increasing; compare payload and recorded time.
+        boolean identical = firstRun.stream().map(v -> v.toString().replaceFirst("^event\\[\\d+\\]=", "")).toList()
+                .equals(secondRun.stream().map(v -> v.toString().replaceFirst("^event\\[\\d+\\]=", "")).toList());
         System.out.println("Replay runs are identical: " + identical);
     }
 
@@ -223,6 +226,7 @@ public class ReplayExample {
 
         @Override
         protected boolean handleEvent(Object event) {
+            if (!(event instanceof String)) return false;
             eventCount++;
 
             // Get the data-driven clock time (deterministic from ReplayRecord)
@@ -296,4 +300,11 @@ public class ReplayExample {
             return new ReplayScenario("Burst Events", records);
         }
     }
+
+    private static void await(java.util.function.BooleanSupplier complete) throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+        while (!complete.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(5);
+        if (!complete.getAsBoolean()) throw new IllegalStateException("Timed out waiting for example completion");
+    }
 }
+// docs:end example-replay

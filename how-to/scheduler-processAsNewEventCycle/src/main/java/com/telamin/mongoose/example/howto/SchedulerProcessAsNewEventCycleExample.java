@@ -17,6 +17,7 @@ import lombok.Getter;
  * - Controlling re-entrant publishing with termination conditions
  * - Different patterns: periodic publishing, countdown sequences, and burst generation
  */
+// docs:start example-scheduler-processasneweventcycle
 public class SchedulerProcessAsNewEventCycleExample {
 
     public static void main(String[] args) throws Exception {
@@ -43,7 +44,7 @@ public class SchedulerProcessAsNewEventCycleExample {
         // Configure and start the server using the simpler API
         serverConfig = new MongooseServerConfig();
         serverConfig.addProcessor("handler-agent", countdownHandler, "countdownHandler");
-        demonstrateCountdownSequence(serverConfig);
+        demonstrateCountdownSequence(serverConfig, countdownHandler);
 
         // ---------- Demonstrate burst publishing ----------
         BurstPublisher burstPublisher = new BurstPublisher()
@@ -55,7 +56,7 @@ public class SchedulerProcessAsNewEventCycleExample {
         // Configure and start the server using the simpler API
         serverConfig = new MongooseServerConfig();
         serverConfig.addProcessor("handler-agent", burstPublisher, "countdownHandler");
-        demonstrateBurstPublishing(serverConfig);
+        demonstrateBurstPublishing(serverConfig, burstPublisher);
 
         System.out.println("\nScheduler processAsNewEventCycle Example Completed");
     }
@@ -67,37 +68,30 @@ public class SchedulerProcessAsNewEventCycleExample {
 
         MongooseServer server = MongooseServer.bootServer(serverConfig);
 
-        // Wait for completion
-        long timeoutMs = 2_000;
-        long start = System.currentTimeMillis();
-        while (basicReEntrantHandler.getCount() < basicReEntrantHandler.getMaxCount() && (System.currentTimeMillis() - start) < timeoutMs) {
-            Thread.sleep(50);
-        }
-
-        System.out.println("Basic re-entrant completed. Final count: " + basicReEntrantHandler.getCount());
-        server.stop();
+        try {
+            await(() -> basicReEntrantHandler.getReceived() == basicReEntrantHandler.getMaxCount());
+            System.out.println("Basic re-entrant completed. Final count: " + basicReEntrantHandler.getCount());
+        } finally { server.stop(); }
         System.out.println("\n=== END Basic Re-Entrant Publishing Demo ===");
     }
 
-    private static void demonstrateCountdownSequence(MongooseServerConfig serverConfig) throws InterruptedException {
+    private static void demonstrateCountdownSequence(MongooseServerConfig serverConfig, CountdownHandler handler) throws InterruptedException {
         System.out.println("\n=== START Countdown Sequence Demo ===");
 
         MongooseServer server = MongooseServer.bootServer(serverConfig);
 
         // Wait for countdown to complete
-        Thread.sleep(2000);
-        server.stop();
+        try { await(handler::isCompleted); } finally { server.stop(); }
         System.out.println("\n=== END Countdown Sequence Demo ===");
     }
 
-    private static void demonstrateBurstPublishing(MongooseServerConfig serverConfig) throws InterruptedException {
+    private static void demonstrateBurstPublishing(MongooseServerConfig serverConfig, BurstPublisher handler) throws InterruptedException {
         System.out.println("\n=== START Burst Publishing Demo ===");
 
         MongooseServer server = MongooseServer.bootServer(serverConfig);
 
         // Wait for bursts to complete
-        Thread.sleep(1500);
-        server.stop();
+        try { await(() -> handler.getReceived() == handler.getBurstSize() * handler.getBurstCount()); } finally { server.stop(); }
         System.out.println("\n=== END Burst Publishing Demo ===");
     }
 
@@ -108,6 +102,7 @@ public class SchedulerProcessAsNewEventCycleExample {
     public static class BasicReEntrantHandler extends ObjectEventHandlerNode {
         private SchedulerService schedulerService;
         private int count = 0;
+        private volatile int received;
         private long republishWaitMillis = 100;
         private int maxCount = 10;
         private boolean throwOnMax = false;
@@ -164,7 +159,10 @@ public class SchedulerProcessAsNewEventCycleExample {
         @Override
         protected boolean handleEvent(Object event) {
             // Event is observed as if it came from outside
-            System.out.println("BasicReEntrantHandler received: " + event);
+            if (event instanceof String) {
+                System.out.println("BasicReEntrantHandler received: " + event);
+                received++;
+            }
             return true;
         }
     }
@@ -176,6 +174,7 @@ public class SchedulerProcessAsNewEventCycleExample {
     public static class CountdownHandler extends ObjectEventHandlerNode {
         private SchedulerService schedulerService;
         private int currentValue;
+        private volatile boolean completed;
         private int startValue = 10;
         private long delayMillis = 200;
 
@@ -218,7 +217,8 @@ public class SchedulerProcessAsNewEventCycleExample {
 
         @Override
         protected boolean handleEvent(Object event) {
-            System.out.println("CountdownHandler: " + event);
+            if (event instanceof String) System.out.println("CountdownHandler: " + event);
+            if ("Countdown: BLAST OFF! 🚀".equals(event)) completed = true;
             return true;
         }
     }
@@ -235,6 +235,7 @@ public class SchedulerProcessAsNewEventCycleExample {
         private long eventDelayMillis = 100;
 
         private int currentBurst = 0;
+        private volatile int received;
         private int currentEventInBurst = 0;
 
         // Fluent setters
@@ -297,8 +298,18 @@ public class SchedulerProcessAsNewEventCycleExample {
 
         @Override
         protected boolean handleEvent(Object event) {
-            System.out.println("BurstPublisher: " + event);
+            if (event instanceof String) {
+                System.out.println("BurstPublisher: " + event);
+                received++;
+            }
             return true;
         }
     }
+
+    private static void await(java.util.function.BooleanSupplier complete) throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+        while (!complete.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(5);
+        if (!complete.getAsBoolean()) throw new IllegalStateException("Timed out waiting for example completion");
+    }
 }
+// docs:end example-scheduler-processasneweventcycle

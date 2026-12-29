@@ -25,11 +25,12 @@ import java.util.Set;
  * processor group; with {@code broadcast=true} it would reach every group
  * regardless, but matching the name keeps the wiring obvious.
  */
+// docs:start example-spring-service-loader-example
 public class SpringServiceLoaderExample {
 
     private static final String SPRING_RESOURCE = "/spring/log-processor.xml";
 
-    public static void main(String[] args) throws InterruptedException, URISyntaxException {
+    public static void main(String[] args) throws Exception {
         Path springPath = locateXml();
         System.out.println("Using Spring XML from: " + springPath);
 
@@ -40,6 +41,8 @@ public class SpringServiceLoaderExample {
 
         SpringEventHandlerLoader springLoader = new SpringEventHandlerLoader();
         springLoader.setLoadAtStartup(Set.of(loadConfig));
+        springLoader.setGeneratedSourceDir("target/runtime-generated/java");
+        springLoader.setGeneratedResourcesDir("target/runtime-generated/resources");
 
         InMemoryEventSource<String> eventSource = new InMemoryEventSource<>();
         EventFeedConfig<?> feedConfig = EventFeedConfig.builder()
@@ -62,23 +65,43 @@ public class SpringServiceLoaderExample {
 
         MongooseServer server = MongooseServer.bootServer(serverConfig);
         try {
-            Thread.sleep(1_500); // give the loader time to install the processor
+            SpringLogHandler handler = null;
+            long startDeadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+            while (System.nanoTime() < startDeadline) {
+                var loaded = server.registeredProcessors().values().stream().flatMap(java.util.Collection::stream).findFirst();
+                if (loaded.isPresent()) {
+                    handler = loaded.get().eventProcessor().getNodeById("logHandler");
+                    if (handler.isStarted()) break;
+                }
+                Thread.sleep(5);
+            }
+            if (handler == null || !handler.isStarted()) throw new IllegalStateException("Loaded processor did not start; check generation/sign-in errors");
             System.out.println("Sending events...");
             for (int i = 0; i < 5; i++) {
                 eventSource.offer("Event #" + i);
-                Thread.sleep(200);
+
             }
-            Thread.sleep(500);
+            long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+            while (handler.getReceived() < 5 && System.nanoTime() < deadline) Thread.sleep(5);
+            if (handler.getReceived() != 5) throw new IllegalStateException("Expected five loaded-handler events");
         } finally {
             server.stop();
         }
     }
 
-    private static Path locateXml() throws URISyntaxException {
+    private static Path locateXml() throws Exception {
         URL url = SpringServiceLoaderExample.class.getResource(SPRING_RESOURCE);
         if (url == null) {
             throw new IllegalStateException("Could not find classpath resource " + SPRING_RESOURCE);
         }
-        return Paths.get(url.toURI());
+        if (url.getProtocol().equals("file")) return Paths.get(url.toURI());
+        java.nio.file.Files.createDirectories(Path.of("target"));
+        Path copy = java.nio.file.Files.createTempFile(Path.of("target"), "loaded-example-", ".xml");
+        try (var in = url.openStream()) {
+            java.nio.file.Files.copy(in, copy, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        copy.toFile().deleteOnExit();
+        return copy;
     }
 }
+// docs:end example-spring-service-loader-example

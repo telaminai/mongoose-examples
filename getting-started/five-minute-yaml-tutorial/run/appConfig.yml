@@ -1,3 +1,4 @@
+# docs:start example-five-minute-yaml-tutorial
 # --------- EVENT INPUT FEEDS BEGIN CONFIG ---------
 eventFeeds:
   - instance: !!com.telamin.mongoose.connector.file.FileEventSource
@@ -33,3 +34,4 @@ eventHandlers:
         customHandler: !!com.telamin.mongoose.example.fivemin.NamedFeedsFilterHandler
           acceptedFeedNames: ["news-Feed", "price-Feed"]
 # --------- EVENT HANDLERS END CONFIG ---------
+# docs:end example-five-minute-yaml-tutorial

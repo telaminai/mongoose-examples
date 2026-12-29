@@ -21,6 +21,7 @@ import java.util.function.Function;
  * - Subscribing to the mapped events from a processor
  * - Processing the transformed events
  */
+// docs:start example-data-mapping
 public class DataMappingExample {
 
     public static void main(String[] args) throws Exception {
@@ -73,7 +74,7 @@ public class DataMappingExample {
             eventSource.publishNow(new TestEvent_In("Mongoose Example"));
 
             // Give some time for processing
-            Thread.sleep(1000);
+            await(() -> processor.getProcessedCount() == 3);
 
             // Display results
             System.out.println("\nProcessed Events:");
@@ -137,4 +138,11 @@ public class DataMappingExample {
             return processedCount;
         }
     }
+
+    private static void await(java.util.function.BooleanSupplier complete) throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        while (!complete.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(5);
+        if (!complete.getAsBoolean()) throw new IllegalStateException("Timed out waiting for consumed events");
+    }
 }
+// docs:end example-data-mapping

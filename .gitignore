@@ -38,7 +38,7 @@ build/
 .DS_Store
 /.idea/
 /getting-started/five-minute-yaml-tutorial/run/data-out/processed-events
-/gettting-started/five-minute-yaml-tutorial/run/data-in/*.readPointer
+/getting-started/five-minute-yaml-tutorial/run/data-in/*.readPointer
 /getting-started/app-integration-tutorial/data-out/pnl-summary.jsonl
 /getting-started/app-integration-tutorial/run/data-in/tradesIn.readPointer
 /getting-started/app-integration-tutorial/run/data-out/

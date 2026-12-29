@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: © 2025 Gregory Higgins <greg.higgins@v12technology.com>
+ * SPDX-FileCopyrightText: © 2025 Gregory Higgins
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
@@ -42,6 +42,8 @@ public class ConsoleMessageSink extends AbstractMessageSink<Object> implements L
     private String timestampFormat = "yyyy-MM-dd HH:mm:ss.SSS";
 
     private DateTimeFormatter formatter;
+    private volatile int written;
+    public int getWritten() { return written; }
 
     @Override
     public void init() {
@@ -79,6 +81,7 @@ public class ConsoleMessageSink extends AbstractMessageSink<Object> implements L
         
         // Print to console
         System.out.println(sb);
+        written++;
     }
 
     @Override

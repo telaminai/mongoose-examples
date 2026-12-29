@@ -20,10 +20,14 @@ public class PnlCalculationProcessor implements Supplier<DataFlow> {
     @Setter
     private String sinkId = "pnl-sink";
 
+    @Getter @Setter
+    private String pointerFileName = "./data-in/tradesIn.readPointer";
+
     @Override
     public DataFlow get() {
         PnlSummaryCalc pnlSummaryCalc = new PnlSummaryCalc();
         TradeFilter tradeFilter = new TradeFilter();
+        tradeFilter.setPointerFileName(pointerFileName);
 
         DataFlow processor = DataFlowBuilder.subscribe(Trade.class)
                 .flatMapFromArray(Trade::tradeLegs, EOB_TRADE_KEY)

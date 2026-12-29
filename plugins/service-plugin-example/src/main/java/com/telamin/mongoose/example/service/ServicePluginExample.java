@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: © 2025 Gregory Higgins <greg.higgins@v12technology.com>
+ * SPDX-FileCopyrightText: © 2025 Gregory Higgins
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
@@ -26,6 +26,7 @@ import java.util.concurrent.TimeUnit;
  *   <li>Configuring and registering services with MongooseServerConfig</li>
  * </ul>
  */
+// docs:start example-service-plugin-example
 public class ServicePluginExample {
 
     public static void main(String[] args) throws Exception {
@@ -80,40 +81,13 @@ public class ServicePluginExample {
         MongooseServer server = MongooseServer.bootServer(serverConfig);
 
         try {
-            // Wait a moment for services to be injected
-            TimeUnit.MILLISECONDS.sleep(500);
-
-            // Publish some test events
-            System.out.println("\nPublishing test events...\n");
-
-            eventSource.offer("Alice");
-            TimeUnit.MILLISECONDS.sleep(1000);
-
-            eventSource.offer("Bob");
-            TimeUnit.MILLISECONDS.sleep(1000);
-
-            eventSource.offer("Charlie");
-            TimeUnit.MILLISECONDS.sleep(1000);
-
-            eventSource.offer("Diana");
-            TimeUnit.MILLISECONDS.sleep(1000);
-
-            eventSource.offer("Eve");
-            TimeUnit.MILLISECONDS.sleep(1000);
-
-            // Wait for metrics to be collected and reported
-            System.out.println("\nWaiting for metrics collection...");
-            TimeUnit.SECONDS.sleep(8);
-
-            // Publish a few more events
-            System.out.println("\nPublishing more test events...\n");
-
-            eventSource.offer("Frank");
-            eventSource.offer("Grace");
-            eventSource.offer("Henry");
-
-            // Wait for final metrics
-            TimeUnit.SECONDS.sleep(4);
+            for (int i = 1; i <= 8; i++) eventSource.offer("DEMO-" + i);
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while ((handler.getProcessedMessageCount() < 8 || metricsService.getWorkCycleCount() == 0)
+                    && System.nanoTime() < deadline) TimeUnit.MILLISECONDS.sleep(5);
+            if (handler.getProcessedMessageCount() != 8 || metricsService.getWorkCycleCount() == 0)
+                throw new IllegalStateException("Expected eight messages and a metrics report");
+            System.out.println("Metrics worker reported: " + (metricsService.getWorkCycleCount() > 0));
 
             System.out.println("\nTest completed. Check the logs for service lifecycle and metrics reports.");
             System.out.println("Final message count: " + handler.getProcessedMessageCount());
@@ -126,3 +100,4 @@ public class ServicePluginExample {
         }
     }
 }
+// docs:end example-service-plugin-example

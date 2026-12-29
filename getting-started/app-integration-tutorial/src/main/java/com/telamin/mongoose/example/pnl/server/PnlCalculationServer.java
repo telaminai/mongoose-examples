@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: © 2024 Gregory Higgins <greg.higgins@v12technology.com>
+ * SPDX-FileCopyrightText: © 2024 Gregory Higgins
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
@@ -25,19 +25,25 @@ import static com.telamin.mongoose.example.pnl.server.PnlExampleMain.*;
 public class PnlCalculationServer {
     private static InMemoryEventSource<MtmInstrument> mtmFeed;
 
-    public void startPnlCalculationServer() {
-        var mongooseConfigBuilder = MongooseServerConfig.builder();
-
-        buildHandlerLogic(mongooseConfigBuilder);
-        buildFeeds(mongooseConfigBuilder);
-        buildSinks(mongooseConfigBuilder);
-        MongooseServer.bootServer(mongooseConfigBuilder.build());
+    public MongooseServer startPnlCalculationServer() {
+        return startPnlCalculationServer(java.nio.file.Path.of("."));
     }
 
-    private static void buildHandlerLogic(MongooseServerConfig.Builder mongooseConfigBuilder) {
+    public MongooseServer startPnlCalculationServer(java.nio.file.Path directory) {
+        var mongooseConfigBuilder = MongooseServerConfig.builder();
+
+        buildHandlerLogic(mongooseConfigBuilder, directory);
+        buildFeeds(mongooseConfigBuilder, directory);
+        buildSinks(mongooseConfigBuilder, directory);
+        return MongooseServer.bootServer(mongooseConfigBuilder.build());
+    }
+
+    private static void buildHandlerLogic(MongooseServerConfig.Builder mongooseConfigBuilder, java.nio.file.Path directory) {
+        var logic = new PnlCalculationProcessor();
+        logic.setPointerFileName(directory.resolve("data-in/tradesIn.readPointer").toString());
         EventProcessorConfig<DataFlow> eventProcessorConfig = EventProcessorConfig.builder()
                 .name("pnl-processor")
-                .handlerBuilder(new PnlCalculationProcessor())
+                .handlerBuilder(logic)
                 .build();
 
         var threadConfig = ThreadConfig.builder()
@@ -49,9 +55,9 @@ public class PnlCalculationServer {
         mongooseConfigBuilder.addThread(threadConfig);
     }
 
-    private static void buildFeeds(MongooseServerConfig.Builder mongooseServerConfig) {
+    private static void buildFeeds(MongooseServerConfig.Builder mongooseServerConfig, java.nio.file.Path directory) {
         FileEventSource priceFeed = new FileEventSource();
-        priceFeed.setFilename(INPUT_MID_RATE_JSONL);
+        priceFeed.setFilename(directory.resolve("data-in/midRate.jsonl").toString());
         priceFeed.setReadStrategy(ReadStrategy.EARLIEST);
         EventFeedConfig<?> pricesFeedConfig = EventFeedConfig.<String>builder()
                 .instance(priceFeed)
@@ -62,7 +68,7 @@ public class PnlCalculationServer {
                 .build();
 
         FileEventSource tradesFeed = new FileEventSource();
-        tradesFeed.setFilename(INPUT_TRADES_JSONL);
+        tradesFeed.setFilename(directory.resolve("data-in/trades.jsonl").toString());
         tradesFeed.setReadStrategy(ReadStrategy.EARLIEST);
 
         EventFeedConfig<?> tradesFeedConfig = EventFeedConfig.<String>builder()
@@ -87,9 +93,9 @@ public class PnlCalculationServer {
                 .addEventFeed(mtmFeedConfig);
     }
 
-    private static void buildSinks(MongooseServerConfig.Builder mongooseServerConfig) {
+    private static void buildSinks(MongooseServerConfig.Builder mongooseServerConfig, java.nio.file.Path directory) {
         FileMessageSink fileSink = new FileMessageSink();
-        fileSink.setFilename(OUTPUT_PNL_SUMMARY_JSONL);
+        fileSink.setFilename(directory.resolve("data-out/pnl-summary.jsonl").toString());
 
         EventSinkConfig<MessageSink<?>> sinkConfig = EventSinkConfig.<MessageSink<?>>builder()
                 .instance(fileSink)

@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: © 2025 Gregory Higgins <greg.higgins@v12technology.com>
+ * SPDX-FileCopyrightText: © 2025 Gregory Higgins
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
@@ -14,7 +14,8 @@ import java.util.concurrent.TimeUnit;
 
 public class HeartBeatEventFeedNonAgent extends AbstractEventSourceService<HeartbeatEvent> {
 
-    private final HeartbeatEvent heartbeatEvent = new HeartbeatEvent();
+
+    private ScheduledExecutorService executorService;
 
     public HeartBeatEventFeedNonAgent() {
         super("HeartBeatService-NonAgent");
@@ -22,13 +23,28 @@ public class HeartBeatEventFeedNonAgent extends AbstractEventSourceService<Heart
 
     @Override
     public void start() {
-        ScheduledExecutorService executorService = Executors.newSingleThreadScheduledExecutor();
+        executorService = Executors.newSingleThreadScheduledExecutor();
         executorService.scheduleAtFixedRate(this::heartbeat, 1, 1, TimeUnit.SECONDS);
     }
 
     private void heartbeat() {
+        var heartbeatEvent = new HeartbeatEvent();
         heartbeatEvent.setTimestamp(System.nanoTime());
         System.out.println("publish " +heartbeatEvent);
         output.publish(heartbeatEvent);
+    }
+    @Override
+    public void stop() {
+        if (executorService != null) {
+            executorService.shutdownNow();
+            try {
+                if (!executorService.awaitTermination(5, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Heartbeat publisher did not stop");
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while stopping heartbeat publisher", interrupted);
+            }
+        }
     }
 }
