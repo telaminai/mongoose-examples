@@ -37,6 +37,8 @@
     </modules>
 
     <properties>
+        <guava.version>33.7.2-jre</guava.version>
+        <log4j.version>2.25.5</log4j.version>
         <maven.compiler.plugin.version>3.13.0</maven.compiler.plugin.version>
         <maven.resources.version>3.3.1</maven.resources.version>
         <maven.clean.version>3.2.0</maven.clean.version>
@@ -46,7 +48,7 @@
         <mongoose.version>1.4.0</mongoose.version>
         <plugins.version>1.4.0</plugins.version>
         <excluded.test.groups>runtime-graphs</excluded.test.groups>
-        <jackson.version>2.17.2</jackson.version>
+        <jackson.version>2.18.11</jackson.version>
         <spring.version>6.2.1</spring.version>
         <mockito.version>5.10.0</mockito.version>
         <assembly.version>3.6.0</assembly.version>
@@ -77,6 +79,27 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Keep the reviewed third-party library families aligned for all modules. -->
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-bom</artifactId>
+                <version>${log4j.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${guava.version}</version>
+            </dependency>
+
             <dependency>
                 <groupId>com.telamin.fluxtion</groupId>
                 <artifactId>fluxtion-bom</artifactId>
