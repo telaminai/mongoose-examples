@@ -2,7 +2,7 @@
 
 The operational feed-published counter is exactly 1000.
 
-Java 21; Mongoose/plugins 1.4.0; Fluxtion BOM 1.1.0. Versions are set in the root POM.
+Java 21. The root POM sets all versions.
 
 **No sign-in or model-service calls are needed for this example.**
 

@@ -2,7 +2,7 @@
 
 Three start-time order values cross the declarative pipe; startup caching prevents loss before the subscriber starts.
 
-Java 21; Mongoose/plugins 1.4.0; Fluxtion BOM 1.1.0. Versions are set in the root POM.
+Java 21. The root POM sets all versions.
 
 **No sign-in or model-service calls are needed for this example.**
 

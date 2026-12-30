@@ -2,7 +2,7 @@
 
 A named-feed DSL maps World!! to WORLD!! and prints Hello, WORLD!!.
 
-Java 21; Mongoose/plugins 1.4.0; Fluxtion BOM 1.1.0. Versions are set in the root POM.
+Java 21. The root POM sets all versions.
 
 **Running this example is opt-in and needs compiler sign-in and allowance: one model construction per run, before service caching/retries.** Default package builds exclude this runtime-graph test. Do not run it just to browse the sources.
 

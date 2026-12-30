@@ -2,7 +2,7 @@
 
 Five re-entrant receipts, countdown 10 to 0 and blast-off, then two bursts of three receipts.
 
-Java 21; Mongoose/plugins 1.4.0; Fluxtion BOM 1.1.0. Versions are set in the root POM.
+Java 21. The root POM sets all versions.
 
 **No sign-in or model-service calls are needed for this example.**
 

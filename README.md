@@ -2,7 +2,7 @@
 
 24 runnable/configuration cases, each with an output check: [EXAMPLES.md](EXAMPLES.md).
 
-Requires **Java 21 and Maven 3.8+**. The root POM is the single home for release versions: Fluxtion BOM **1.1.0** (runtime **1.2.0**, compiler **1.1.0**), Mongoose **1.4.0**, plugins **1.4.0**, Maven plugin **1.3.5**. Mongoose is explicitly overridden because BOM 1.1.0 pins an older Mongoose. Dependencies are public; no private Maven repository is needed.
+Requires **Java 21 and Maven 3.8+**. The root POM sets all versions. Dependencies are public; no private Maven repository is needed.
 
 **The default build is signed-out and service-free.** It compiles all examples and runs their ordinary output checks. Four runtime-graph cases are excluded by default; they are not reported as passing.
 
