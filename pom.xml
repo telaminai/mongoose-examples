@@ -38,15 +38,14 @@
 
     <properties>
         <guava.version>33.7.2-jre</guava.version>
-        <log4j.version>2.25.5</log4j.version>
         <maven.compiler.plugin.version>3.13.0</maven.compiler.plugin.version>
         <maven.resources.version>3.3.1</maven.resources.version>
         <maven.clean.version>3.2.0</maven.clean.version>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <fluxtion.bom.version>1.1.0</fluxtion.bom.version>
+        <fluxtion.bom.version>1.1.2</fluxtion.bom.version>
         <mongoose.version>1.4.0</mongoose.version>
-        <plugins.version>1.4.0</plugins.version>
+        <plugins.version>1.4.1</plugins.version>
         <excluded.test.groups>runtime-graphs</excluded.test.groups>
         <jackson.version>2.18.11</jackson.version>
         <spring.version>6.2.1</spring.version>
@@ -84,13 +83,6 @@
                 <groupId>com.fasterxml.jackson</groupId>
                 <artifactId>jackson-bom</artifactId>
                 <version>${jackson.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.logging.log4j</groupId>
-                <artifactId>log4j-bom</artifactId>
-                <version>${log4j.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
